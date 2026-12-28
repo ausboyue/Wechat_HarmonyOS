@@ -129,13 +129,17 @@ export class PhotoPickerUtils {
         fileType = '.jpg'
       }
       let dir = getContext().cacheDir + '/pictures'
-      if (!fs.accessSync(dir)) {
-        fs.mkdirSync(dir)
+      if (!(await fs.access(dir))) {
+        await fs.mkdir(dir)
       }
       let newPath = dir + `/${new Date().getTime()}${fileType}`
       // 将文件拷贝到应用沙箱目录
-      const file = fs.openSync(uri, fs.OpenMode.READ_ONLY)
-      await fs.copyFile(file.fd, newPath)
+      const file: fs.File = await fs.open(uri, fs.OpenMode.READ_ONLY)
+      try {
+        await fs.copyFile(file.fd, newPath)
+      } finally {
+        await fs.close(file)
+      }
       return `file://${newPath}`
     } catch (err) {
       console.info(`PhotoViewPicker:open file failed with error message: ${err.message}, error code: ${err.code}`)
